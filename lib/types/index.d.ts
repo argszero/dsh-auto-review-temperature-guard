@@ -23,12 +23,22 @@
  *
  * ## What "that call path only" means here
  *
- * The reviewer request is identified by the same marker the harness's own
- * fixtures use — `system` begins with `REVIEW_POLICY\n`. An ordinary turn leaves
- * `system` undefined (`GenerateOptions.system` is documented as one-shot-only),
- * so no conversation request can match, and a request that does not match is
- * passed through as **the same object**, not a copy. The reviewer's request is
- * the only one whose options change at all.
+ * The reviewer request is identified by the declared purpose it stamps on
+ * itself — `purpose: 'auto-review'` — and, where that declaration does not exist
+ * yet, by the policy marker its `system` begins with (`REVIEW_POLICY\n`).
+ *
+ * The purpose came first from `a36ddf4c40` (first shipped in
+ * `dsh-v0.2.2-alpha.3`): auto-review augments `LlmRequestPurposeMap` with
+ * `'auto-review': true` and assigns it beside `temperature: 0`. The declaration
+ * is the stronger reading because it is what the producer means, not a copy of
+ * a string this package has to keep in step; the marker stays because every line
+ * before `0.2.2-alpha.3` sends no purpose at all and is otherwise unidentifiable.
+ *
+ * An ordinary turn leaves both unset (`GenerateOptions.system` is documented as
+ * one-shot-only, and `purpose` is only for auxiliary calls), so no conversation
+ * request can match, and a request that does not match is passed through as
+ * **the same object**, not a copy. The reviewer's request is the only one whose
+ * options change at all.
  *
  * ## What it does to that one request
  *
@@ -52,11 +62,22 @@ export declare const inject: string[];
 /** Brand on an installed layer, so a second mount is a no-op. */
 export declare const SHADOW_MARK: unique symbol;
 /**
+ * The purpose the reviewer declares on its own request.
+ *
+ * Present from `dsh-v0.2.2-alpha.3` on, where `experimental-auto-review`
+ * augments `LlmRequestPurposeMap` with `'auto-review': true` and assigns it on
+ * the same frozen options object that carries `temperature: 0`. Absent on every
+ * earlier line.
+ */
+export declare const REVIEWER_PURPOSE = "auto-review";
+/**
  * The first line of the reviewer's fixed policy.
  *
  * Read from the shipped source (`src/index.ts:48` opens the template with the
- * literal `REVIEW_POLICY`) and cross-checked against the harness's own fixture,
- * which identifies the reviewer request the same way.
+ * literal `REVIEW_POLICY`) and pinned by that package's own suite, which
+ * asserts the request it sends with `system: EXPECTED_REVIEW_POLICY`
+ * (`tests/auto-review.spec.ts:388` at `0.2.1-rc.3`, `:415` at `0.2.2-rc.5`).
+ * Kept for the lines that declare no purpose at all.
  */
 export declare const REVIEW_MARKER = "REVIEW_POLICY\n";
 /** How the guard treats a reviewer request. */

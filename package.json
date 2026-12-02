@@ -1,6 +1,6 @@
 {
   "name": "@argszero/dsh-auto-review-temperature-guard",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Stops experimental-auto-review from sending a hardcoded temperature: 0 to a model that only accepts 1.",
   "type": "module",
   "main": "lib/index.js",
@@ -39,19 +39,21 @@
     }
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "^4.0.2",
-    "@deepseek-ai/dsh-llm": ">=0.2.1-rc.3 <0.2.1"
+    "@deepseek-ai/cordis": ">=4.0.2 <4.0.6-0 || >=4.0.6-alpha.1 <4.0.7-0 || >=4.1.0-alpha.1 <4.2.0-0 || >=4.2.0-alpha.1 <4.3.0-0",
+    "@deepseek-ai/dsh-llm": ">=0.2.1-rc.3 <0.2.2-0 || >=0.2.2-alpha.2 <0.2.3-0 || >=0.2.3-alpha.1 <0.2.4-0"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "^4.0.2",
     "@deepseek-ai/dsh-llm": "0.2.1-rc.3",
     "@types/node": "^24.19.0",
+    "semver": "^7.8.6",
     "typescript": "^5.9.3"
   },
   "scripts": {
     "build": "tsc",
     "pretest": "tsc",
-    "test": "node --test \"test/*.spec.mjs\""
+    "test": "node --test \"test/*.spec.mjs\"",
+    "test:probe": "node scripts/probe-lines.mjs"
   },
   "engines": {
     "node": "^22.19 || >=24"

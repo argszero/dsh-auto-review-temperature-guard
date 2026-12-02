@@ -181,9 +181,46 @@ describe('the shadow is reversible', () => {
   })
 })
 
+describe('the guard, on the declared purpose', () => {
+  it('matches a request that declares the reviewer purpose and carries no marker', async () => {
+    const { ctx } = await world({})
+    // From dsh-v0.2.2-alpha.3 on the producer stamps the purpose it means, so
+    // the marker is redundant there — a policy edit must not silence the guard.
+    const declared = { ...reviewerRequest(), system: 'a rewritten policy', purpose: 'auto-review' }
+    const served = await dispatch(ctx, declared)
+    assert.equal('temperature' in served, false)
+    assert.equal(served.purpose, 'auto-review')
+  })
+
+  it('leaves a request that declares a different purpose alone', async () => {
+    const { ctx } = await world({})
+    // `compaction` is a real auxiliary purpose on the same runtime: only the
+    // reviewer's own declaration may select the rewrite.
+    const other = { ...ordinaryRequest(), temperature: 0, purpose: 'compaction' }
+    assert.equal(await dispatch(ctx, other), other)
+  })
+
+  it('still matches the marker on a line that declares no purpose', async () => {
+    const { ctx } = await world({})
+    // Every line before 0.2.2-alpha.3 sends no purpose at all; the marker is the
+    // only thing left to identify the reviewer with there.
+    const legacy = reviewerRequest()
+    assert.equal('purpose' in legacy, false)
+    assert.equal((await dispatch(ctx, legacy)).temperature, undefined)
+  })
+})
+
 describe('the predicate, and what it does not claim', () => {
   it('matches the reviewer policy marker', () => {
     assert.equal(isReviewerRequest(reviewerRequest()), true)
+  })
+
+  it('matches the declared purpose', () => {
+    assert.equal(isReviewerRequest({ provider: 'p', model: 'm', messages: [], purpose: 'auto-review' }), true)
+  })
+
+  it('does not match another declared purpose', () => {
+    assert.equal(isReviewerRequest({ provider: 'p', model: 'm', messages: [], purpose: 'compaction' }), false)
   })
 
   it('does not match an absent, different, or merely containing system prompt', () => {

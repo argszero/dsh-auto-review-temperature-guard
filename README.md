@@ -48,9 +48,15 @@ intercepts and rebuilds it.
 
 ## What "that call path only" means
 
-The reviewer request is recognised by the **same marker the harness's own fixtures use**:
-`system` begins with `REVIEW_POLICY\n`. This is not a heuristic invented here — it is how the project
-itself separates a reviewer call from a main-agent call.
+The reviewer request is recognised by the **purpose it declares**: `purpose: 'auto-review'`. That is the
+producer's own statement of what the call is, not a string this package has to keep in step. It exists
+from `dsh-v0.2.2-alpha.3` on, where `experimental-auto-review` augments `LlmRequestPurposeMap` with
+`'auto-review': true` and assigns it on the same frozen options object that carries `temperature: 0`.
+
+For every line before that, the request declares no purpose at all, so there the guard falls back to the
+**marker the harness's own suite pins**: `system` begins with `REVIEW_POLICY\n`. That is not a heuristic
+invented here either — `tests/auto-review.spec.ts` asserts the request it sends with
+`system: EXPECTED_REVIEW_POLICY` (`:388` at `0.2.1-rc.3`, `:415` at `0.2.2-rc.5`).
 
 `GenerateOptions.system` is documented as one-shot-only ("loop-built requests leave it undefined"), so no
 ordinary conversation request can match. A request that does not match is passed through as **the same
@@ -109,23 +115,38 @@ wire is not what is being measured: it records the options object that reached i
   caller's own references; `temperature: 1` and `observe` behave as the table says.
 - A conversation request arrives as the **same object** with `temperature: 0.7` intact; a one-shot request
   with a different system prompt, even one carrying `temperature: 0`, is untouched.
+- A request that declares `purpose: 'auto-review'` is matched even when its `system` says something else,
+  and a request declaring a different purpose (`compaction`) is passed through untouched.
 - Disposing the plugin restores the unguarded behaviour.
 
-15 arms, all passing.
+20 arms, all passing. `pnpm test:probe` re-runs the same suite against each line the peer range names,
+installing that line's own `dsh-llm` and `cordis` rather than reading the source tree.
 
 ## Compatibility
 
 Peer ranges, verbatim:
 
 ```
-@deepseek-ai/dsh-llm    >=0.2.1-rc.3 <0.2.1
-@deepseek-ai/cordis     ^4.0.2
+@deepseek-ai/dsh-llm    >=0.2.1-rc.3 <0.2.2-0 || >=0.2.2-alpha.2 <0.2.3-0 || >=0.2.3-alpha.1 <0.2.4-0
+@deepseek-ai/cordis     >=4.0.2 <4.0.6-0 || >=4.0.6-alpha.1 <4.0.7-0 || >=4.1.0-alpha.1 <4.2.0-0 || >=4.2.0-alpha.1 <4.3.0-0
 ```
 
-The `dsh-llm` range is the line the effect was measured on, and it is not wider than that: the seam is
-`LlmRuntime.stream` and the marker is `REVIEW_POLICY`, both read at the `0.2.1-rc.3` build that
-`packages/experimental/auto-review/package.json` itself declares. `@deepseek-ai/cordis` sits at `^4.0.2`
-because its versions do not follow the harness's line numbering.
+Each line gets its own segment because a prerelease range does not span lines: `>=0.2.2-alpha.2 <0.2.3-0`
+is the only way to admit `0.2.2-rc.5` without also admitting an older `0.2.1` build.
+
+The range covers **lines, not a list of today's versions**. A later release inside a covered line — the next
+`0.2.2-rc.6`, or a `0.2.3` final — is admitted on purpose, because pinning the exact versions published
+today would drop the guard on the next patch of a line it already works on. What is refused is everything
+outside those lines: below the measured floor `0.2.1-rc.3`, and `0.2.4` and later.
+
+`test/peer-range.spec.mjs` asserts all of this under both resolver readings — `satisfies(range, v)` as plain
+`npm` evaluates it and `includePrerelease: true` as the gate and `pnpm` do — because a range that admits a
+version under one and not the other installs for one user and not the next.
+
+`@deepseek-ai/cordis` moved off `^4.0.2` because the lines this package now covers install cordis
+`4.0.5`, `4.0.6-alpha.1`, `4.0.6-alpha.2`, `4.1.0` and `4.2.0-alpha.2` — a caret range on `4.0.2` admits
+none of the alpha and 4.1 builds. Its versions do not follow the harness's line numbering, which is why it
+is spelled out rather than derived.
 
 Note when installing `experimental-auto-review` itself: its `latest` dist-tag points at `0.1.6-alpha.1`,
 which is older than the `0.2.1-rc.3` build this reading comes from. Pin the version.

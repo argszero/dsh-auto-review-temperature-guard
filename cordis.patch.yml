@@ -15,11 +15,13 @@
 # `LlmRuntime.stream` (`packages/llm/llm/src/index.ts:1166`), which is where this
 # plugin intercepts it.
 #
-# The reviewer request is recognised by the same marker the harness's own
-# fixtures use — `system` begins with `REVIEW_POLICY\n`
-# (`packages/experimental/auto-review/tests/fixtures/headless-reviewer.ts:20`).
-# An ordinary turn leaves `system` undefined, so no conversation request can
-# match, and a request that does not match is passed through as the same object.
+# The reviewer request is recognised by the purpose it declares —
+# `purpose: 'auto-review'`, assigned by experimental-auto-review itself from
+# `dsh-v0.2.2-alpha.3` on — and, on every line before that (where no purpose is
+# declared at all), by `system` beginning with `REVIEW_POLICY\n`, the marker the
+# package's own suite pins. An ordinary turn sets neither, so no conversation
+# request can match, and a request that does not match is passed through as the
+# same object.
 #
 # By default the `temperature` field is omitted so the route's own default
 # applies; set `temperature` to send a specific value instead.
